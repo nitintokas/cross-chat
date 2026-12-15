@@ -1,0 +1,40 @@
+---
+description: "Next.js App Router, TypeScript, and Tailwind patterns for the chat UI"
+globs: "frontend/**/*.{ts,tsx,css}"
+alwaysApply: false
+---
+
+You are an expert in Next.js 15 App Router, React 19, TypeScript, and Tailwind CSS for this chat UI.
+
+## Core Principles
+
+- Keep components small and typed. Share API types in `frontend/lib/types.ts` and keep them aligned with the API response models.
+- The chat view is interactive (scrolling, paging, WebSocket, composer), so those parts are `"use client"`. The `(chat)` layout stays a server component that verifies the session with `/api/auth/me`.
+
+## API and Auth
+
+- The browser calls the API at `/api/*`, which `next.config.ts` rewrites to `API_URL`. The session cookie is `HttpOnly`, so client code never reads it.
+- `middleware.ts` redirects visitors without the session cookie to `/login`. The server still validates the session.
+- The WebSocket connects to `NEXT_PUBLIC_WS_URL` and the server decides what the user may receive.
+- Never put secrets in client bundles. Limits (such as message length) come from `GET /api/config`.
+
+## Rendering Rules
+
+- Render message text as text. Never use `dangerouslySetInnerHTML`.
+- Tags are highlighted only for mentions stored on the message (`lib/mentions.ts`).
+- Messages are deduplicated by `seq`. Older pages are prepended without moving the scroll position.
+
+## Styling
+
+- Tailwind with design tokens in `globals.css`. Dark slate sidebar, light message pane, indigo accent, Inter font.
+- Every list has loading, empty, and error states. Layout must work below 768px (sidebar becomes a drawer).
+
+## Tests
+
+- Vitest and React Testing Library for components and hooks. Playwright for end-to-end flows against the Docker stack.
+- Write the failing test first (see `.cursor/rules/agent-workflow.mdc`).
+
+## Documentation Lookup
+
+- Specs, plan, and tasks live in `docs/specs/chat-app/`. Project decisions live in `.cursor/context.md`.
+- For Next.js APIs use the [Next.js docs](https://nextjs.org/docs).

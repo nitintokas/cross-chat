@@ -1,0 +1,134 @@
+name: cross-chat
+
+services:
+  mongo:
+    image: mongo:7
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 2s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      target: dev
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./app:/opt/app/app
+      - ./tests:/opt/app/tests
+      - ./pytest.ini:/opt/app/pytest.ini
+    environment:
+      MONGO_URL: mongodb://mongo:27017
+      MONGO_DB: cross_chat
+      REDIS_URL: redis://redis:6379/0
+      ALLOWED_ORIGINS: http://localhost:3000
+      COOKIE_SECURE: "false"
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import socket; s=socket.create_connection(('127.0.0.1', 8000), 2); s.close()",
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  web:
+    build:
+      context: ./frontend
+      target: dev
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./frontend:/opt/web
+      - /opt/web/node_modules
+    environment:
+      API_URL: http://api:8000
+      NEXT_PUBLIC_WS_URL: ws://localhost:8000/api/ws
+    depends_on:
+      api:
+        condition: service_healthy
+
+  # End-to-end tests run on their own API and web server with their own database, so they never
+  # touch development data. Start with: docker compose --profile e2e up -d --wait api-e2e web-e2e
+  api-e2e:
+    profiles: ["e2e"]
+    build:
+      context: .
+      target: dev
+    ports:
+      - "8001:8000"
+    volumes:
+      - ./app:/opt/app/app
+    environment:
+      MONGO_URL: mongodb://mongo:27017
+      MONGO_DB: cross_e2e
+      REDIS_URL: redis://redis:6379/1
+      ALLOWED_ORIGINS: http://localhost:3001
+      COOKIE_SECURE: "false"
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import socket; s=socket.create_connection(('127.0.0.1', 8000), 2); s.close()",
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  web-e2e:
+    profiles: ["e2e"]
+    build:
+      context: ./frontend
+      target: dev
+    ports:
+      - "3001:3000"
+    volumes:
+      - ./frontend:/opt/web
+      - /opt/web/node_modules
+    environment:
+      API_URL: http://api-e2e:8000
+      NEXT_PUBLIC_WS_URL: ws://localhost:8001/api/ws
+      NEXT_DIST_DIR: .next-e2e
+    depends_on:
+      api-e2e:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/login').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 3s
+      timeout: 30s
+      retries: 40
+      start_period: 10s
+
+volumes:
+  mongo-data:

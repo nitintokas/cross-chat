@@ -1,0 +1,25 @@
+---
+description: Read and update the project context log
+alwaysApply: true
+---
+
+# Project context
+
+Before making project decisions, read `.cursor/context.md`.
+
+For every requested change, follow `.cursor/rules/agent-workflow.mdc`. Do not write or edit application code until the user explicitly confirms implementation.
+
+- Document the request first in `docs/specs/` so the user can read it and clarify. Do not add plan, tasks, or code in that same step.
+- After the user is done clarifying, write the plan and the task list. Still do not write code.
+- Start coding only after the user explicitly confirms implementation (for example: "implement", "start coding", "go ahead and code"). Approval of the document is not approval to code.
+- Every code change is test-driven: write a failing test first, then the minimum code that makes it pass.
+- Before treating a change as done, check validation, security, error handling, and consistency with existing code. Check database behavior only when the change uses a database.
+- Treat `.cursor/context.md` and files in the repo as the only sources for project history. Chat memory does not override the file.
+- If a decision, goal, path, or behavior is not in the log or the repo, say it is unknown. Do not guess a reason or a next step.
+- Re-read `.cursor/context.md` before stating what was decided or what is done.
+- When a choice is made, append it under Decisions with the date, the decision, why, and the source (`user` or a file path).
+- When work is finished, move that item from Future goals to Completed goals.
+- Leave upcoming work under Future goals until it is done.
+- Record unknowns under Open questions instead of answering them from memory.
+- After editing the log, re-read it before saying the update landed.
+- Do not copy project facts into this rule. Facts stay in the log.

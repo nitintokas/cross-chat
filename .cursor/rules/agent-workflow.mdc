@@ -1,0 +1,58 @@
+---
+description: "Document first, then plan and tasks, then TDD only after an explicit implement confirmation"
+alwaysApply: true
+---
+
+# Change workflow
+
+Every requested change follows these phases in order. Do not skip ahead.
+
+## 1. Document
+
+Write or update `docs/specs/<slug>/spec.md` with what was requested: behavior, acceptance criteria, and out of scope. No tech stack, no file list, no code.
+
+Stop. The user reads this first and may clarify. Do not write `plan.md`, `tasks.md`, or code in this step.
+
+If the user clarifies, update `spec.md` (or append a Decision in `.cursor/context.md`) and stop again until they are done reviewing.
+
+## 2. Plan
+
+Only after the user is finished with the document, write `docs/specs/<slug>/plan.md`: files, APIs, data model, and how tests will prove the acceptance criteria.
+
+## 3. Tasks
+
+Write `docs/specs/<slug>/tasks.md` with phased `- [ ]` items. The first implementation task for each behavior is a failing test. Do not edit `~/.cursor/plans/` unless the user requests it.
+
+Stop. Do not write application code or tests yet.
+
+## 4. Implement (only after explicit confirmation)
+
+Start only when the user explicitly confirms implementation. Words like "implement", "start coding", or "go ahead and code" count. "Looks good" on the spec or plan does not.
+
+TDD is required for every change, including bug fixes:
+
+1. Write a test that fails for the current code and matches an acceptance criterion.
+2. Run it and confirm it fails for the right reason.
+3. Write the minimum production code that makes it pass.
+4. Re-run the test.
+
+Before the change is done, check:
+
+- **Validation** — invalid input is rejected with the existing error style.
+- **Security** — auth, secrets, and untrusted input are handled the same way as neighboring code.
+- **Error handling** — failures return or surface a clear error; they do not fail silently.
+- **Database behavior** — only when this change reads or writes a database: transactions, constraints, and query results match existing data access.
+- **Consistency** — names, patterns, and structure match the surrounding code.
+
+Follow [fastapi-pydantic.mdc](./fastapi-pydantic.mdc) for `**/*.py` and [nextjs-frontend.mdc](./nextjs-frontend.mdc) for `frontend/**`. Keep diffs limited to the confirmed tasks.
+
+## 5. Converge
+
+Compare `spec.md` acceptance criteria to the codebase and to passing tests. Unchecked items stay in `tasks.md` or move to **Future goals** in `.cursor/context.md`. Log shipped work under **Completed goals**.
+
+## Anti-patterns
+
+- Writing or editing application code before an explicit implement confirmation.
+- Writing plan or tasks in the same step as the first draft of the spec.
+- Implementing without a failing test first.
+- Shipping without updating `tasks.md` and `.cursor/context.md`.

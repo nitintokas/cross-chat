@@ -1,0 +1,13 @@
+.venv
+**/__pycache__
+**/*.pyc
+.pytest_cache
+*.db
+.env
+.env.*
+.DS_Store
+**/test-results/
+**/playwright-report/
+frontend/node_modules
+frontend/.next
+frontend/.next-e2e

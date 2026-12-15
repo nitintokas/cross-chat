@@ -1,0 +1,50 @@
+---
+description: "FastAPI, Pydantic v2, async PyMongo and Redis patterns for the chat API"
+globs: "**/*.py"
+alwaysApply: false
+---
+
+You are an expert in Python, FastAPI, Pydantic v2, MongoDB, and Redis for this chat service.
+
+## Core Principles
+
+- Write concise, typed Python with type hints on all function signatures.
+- Keep route modules thin. Put rules in `app/services/` and reuse them between routes (for example one message validator for post and edit).
+- Use `snake_case` for files and names, early returns, and guard clauses.
+
+## FastAPI and Routing
+
+- Handlers are `async def` (async PyMongo, `redis.asyncio`, WebSockets). Do not mix in blocking I/O.
+- One `APIRouter` per domain under `app/routers/`, all mounted under `/api`. Keep `app/main.py` thin (lifespan, routers, `/health`).
+- Use the `lifespan` context manager for startup and shutdown (connect clients, ensure indexes). No `@app.on_event`.
+- Authenticate with `Depends(current_user)`. The user id comes from the session, never from the request body.
+- Raise `HTTPException` with a plain `detail` string: 401 not logged in, 403 not a member or not the author, 404 unknown (including invalid ids), 409 duplicate, 422 validation, 429 throttled.
+
+## Data
+
+- Collections are accessed through `app/db.py` helpers. Indexes are created in `ensure_indexes`.
+- Usernames and emails are lowercased by a Pydantic validator before they are saved, and are unique through their own fields. Do not store lowercase copies. Other names (such as channel names) are stored as typed; use a unique index with a case-insensitive collation when they must be unique ignoring case. Catch `DuplicateKeyError` and return 409.
+- Never return `password_hash`. Never return `email` except to the user themself.
+- Redis keys: `session:{sid}`, `cache:*`, `loginfail:*`, pub/sub `conv:{id}` and `user:{id}`. Cache entries must be invalidated when membership or channels change.
+
+## Pydantic v2
+
+- Separate request models from response models, and set `response_model` on routes.
+- Limits come from `app.config.Settings` (message length, page sizes). Do not hard-code them elsewhere.
+
+## Security
+
+- Passwords use argon2 (`app/security.py`). Login errors are generic.
+- Mutating requests and the WebSocket handshake check `Origin` against `ALLOWED_ORIGINS`.
+- Do not log passwords, hashes, or session ids.
+
+## Tests
+
+- Run `pytest` with Mongo and Redis available (`docker compose up -d mongo redis`, or `docker compose run --rm api pytest`).
+- Tests use the `cross_test` database and Redis db 15, cleaned before each test (`tests/conftest.py`).
+- Write the failing test first (see `.cursor/rules/agent-workflow.mdc`).
+
+## Documentation Lookup
+
+- Specs, plan, and tasks live in `docs/specs/chat-app/`. Project decisions live in `.cursor/context.md`.
+- For FastAPI, Pydantic, or PyMongo details, check the library docs or installed package source instead of guessing deprecated syntax.
